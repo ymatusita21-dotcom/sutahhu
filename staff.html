@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>スタッフ専用ポータル - 魔法少女、辞めます。</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+        body { font-family: 'Noto+Sans+JP', sans-serif; background-color: #f8fafc; }
+        .tab-active { border-bottom: 3px solid #1e1b4b; color: #1e1b4b; font-weight: bold; }
+        .disabled-overlay { position: relative; opacity: 0.6; pointer-events: none; }
+        .deadline-alert { background-color: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    </style>
+</head>
+<body class="min-h-screen pb-20">
+
+    <!-- Auth Overlay -->
+    <div id="authOverlay" class="fixed inset-0 bg-slate-900/95 z-[100] flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl max-w-sm w-full border-t-8 border-indigo-900">
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">スタッフログイン</h2>
+            <p class="text-gray-500 text-sm mb-6">お名前とパスワードを入力してください。</p>
+            <div class="space-y-4">
+                <input type="text" id="loginName" placeholder="氏名" class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-300">
+                <input type="password" id="loginPassword" placeholder="パスワード" class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-300">
+                <button onclick="handleLogin()" class="w-full bg-slate-800 text-white py-3 rounded-lg font-bold hover:bg-slate-900 transition">
+                    ログイン / 登録
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white p-6 shadow-lg mb-6">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-bold">舞台「魔法少女、辞めます。」</h1>
+                <p class="text-slate-400 text-xs">スタッフ専用ポータル：<span id="headerName" class="text-white">---</span></p>
+            </div>
+            <div class="text-right">
+                <span class="text-[10px] block opacity-60">提出期限</span>
+                <span id="deadlineText" class="font-mono font-bold text-orange-400">2026/03/31 23:59</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4">
+        
+        <!-- Deadline Alert -->
+        <div id="deadlineWarning" class="hidden deadline-alert p-4 rounded-xl mb-6 text-sm flex items-center gap-3">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            <p><strong>期限を過ぎているため編集できません。</strong> 変更が必要な場合は制作デスクまでご連絡ください。</p>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex bg-white rounded-t-xl border-b overflow-hidden shadow-sm">
+            <button onclick="switchTab('profile')" id="tabBtn_profile" class="flex-1 py-4 text-sm transition tab-active">
+                プロフィール
+            </button>
+            <button onclick="switchTab('ng')" id="tabBtn_ng" class="flex-1 py-4 text-sm transition text-gray-500 border-l">
+                NG登録
+            </button>
+            <button onclick="switchTab('terms')" id="tabBtn_terms" class="flex-1 py-4 text-sm transition text-gray-500 border-l">
+                ギャラ・条件
+            </button>
+        </nav>
+
+        <!-- Tab: Profile -->
+        <div id="tab_profile" class="bg-white p-6 rounded-b-xl shadow-md space-y-6">
+            <form id="profileForm" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">氏名 <span class="text-red-500">*</span></label>
+                    <input type="text" id="staffName" name="staffName" required class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-slate-300">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">会社名 / 屋号</label>
+                    <input type="text" id="company" name="company" placeholder="フリーランスの場合は空欄" class="w-full p-3 border rounded-lg outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">クレジット表記 <span class="text-red-500">*</span></label>
+                    <input type="text" id="credit" name="credit" required placeholder="当日パンフレット記載用" class="w-full p-3 border rounded-lg outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">連絡先メールアドレス <span class="text-red-500">*</span></label>
+                    <input type="email" id="email" name="email" required class="w-full p-3 border rounded-lg outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">電話番号 <span class="text-red-500">*</span></label>
+                    <input type="tel" id="phone" name="phone" required class="w-full p-3 border rounded-lg outline-none">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-gray-500 mb-1">備考 / 制作への要望</label>
+                    <textarea id="notes" name="notes" rows="4" placeholder="備品の用意、特殊な手配など" class="w-full p-3 border rounded-lg outline-none"></textarea>
+                </div>
+                <div class="md:col-span-2 flex justify-center pt-4">
+                    <button type="submit" id="profileSubmit" class="bg-slate-800 text-white px-12 py-3 rounded-full font-bold hover:bg-slate-900 transition shadow-lg">
+                        保存する
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tab: NG Schedule -->
+        <div id="tab_ng" class="hidden space-y-6">
+            <div id="ngInputArea" class="bg-white p-6 rounded-xl shadow-md border-t-4 border-indigo-500">
+                <h3 class="font-bold text-gray-700 mb-4">新規NGの追加</h3>
+                <form id="ngForm" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                    <div class="md:col-span-1">
+                        <label class="block text-[10px] font-bold text-gray-400 mb-1">日付</label>
+                        <input type="date" id="ngDate" required class="w-full p-2 border rounded-lg outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-400 mb-1">開始</label>
+                        <input type="time" id="ngStart" class="w-full p-2 border rounded-lg outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-400 mb-1">終了</label>
+                        <input type="time" id="ngEnd" class="w-full p-2 border rounded-lg outline-none">
+                    </div>
+                    <button type="submit" class="bg-indigo-600 text-white p-2 rounded-lg font-bold hover:bg-indigo-700">追加</button>
+                    <div class="md:col-span-4">
+                        <input type="text" id="ngReason" placeholder="理由（別現場、仕込みなど）" class="w-full p-2 border rounded-lg outline-none text-sm">
+                    </div>
+                </form>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 text-gray-400 text-[10px] uppercase">
+                        <tr>
+                            <th class="p-4">日付</th>
+                            <th class="p-4">時間帯</th>
+                            <th class="p-4">理由</th>
+                            <th class="p-4 text-center">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ngListBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab: Terms -->
+        <div id="tab_terms" class="hidden bg-white p-6 rounded-b-xl shadow-md space-y-6">
+            <div class="bg-amber-50 border border-amber-200 p-4 rounded-lg flex gap-3 text-amber-800">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <p class="text-xs">ご提示いただいたギャラ・条件案に対する確認、または希望条件をご入力ください。最終的な合意内容を制作側で反映します。</p>
+            </div>
+            
+            <form id="termsForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">ギャラ条件 / お支払い条件 <span class="text-red-500">*</span></label>
+                    <textarea id="paymentTerms" name="paymentTerms" rows="5" placeholder="例：総額100,000円（税込）、交通費別途、月末締め翌月末払いなど" class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-amber-300 bg-amber-50/20"></textarea>
+                </div>
+                <div class="flex justify-center pt-4">
+                    <button type="submit" id="termsSubmit" class="bg-slate-800 text-white px-12 py-3 rounded-full font-bold hover:bg-slate-900 transition">
+                        条件を保存する
+                    </button>
+                </div>
+            </form>
+        </div>
+
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'stage-staff-portal';
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const DEADLINE = new Date("2026-03-31T23:59:59");
+
+        let staffData = { profile: {}, ngSchedules: [], terms: "" };
+        let isExpired = false;
+
+        // Login Logic
+        window.handleLogin = async () => {
+            const name = document.getElementById('loginName').value.trim();
+            const pass = document.getElementById('loginPassword').value.trim();
+            if (!name || !pass) return alert("情報を入力してください");
+
+            try {
+                const cred = await signInAnonymously(auth);
+                const uid = cred.user.uid;
+                document.getElementById('authOverlay').style.display = 'none';
+                document.getElementById('headerName').textContent = name;
+                document.getElementById('staffName').value = name;
+                initDataSync(uid);
+            } catch (e) {
+                alert("ログイン失敗");
+            }
+        };
+
+        function initDataSync(uid) {
+            const docRef = doc(db, 'artifacts', appId, 'users', uid, 'private_data', 'staff_info');
+            onSnapshot(docRef, (snap) => {
+                if (snap.exists()) {
+                    const data = snap.data();
+                    staffData = data;
+                    fillForms(data);
+                    renderNGList();
+                }
+            });
+        }
+
+        function fillForms(data) {
+            const p = data.profile || {};
+            document.getElementById('staffName').value = p.staffName || "";
+            document.getElementById('company').value = p.company || "";
+            document.getElementById('credit').value = p.credit || "";
+            document.getElementById('email').value = p.email || "";
+            document.getElementById('phone').value = p.phone || "";
+            document.getElementById('notes').value = p.notes || "";
+            document.getElementById('paymentTerms').value = data.terms || "";
+        }
+
+        // Form Submissions
+        document.getElementById('profileForm').onsubmit = async (e) => {
+            e.preventDefault();
+            if (isExpired) return;
+            const data = Object.fromEntries(new FormData(e.target));
+            await updateData({ profile: data });
+            showToast("保存しました");
+        };
+
+        document.getElementById('ngForm').onsubmit = async (e) => {
+            e.preventDefault();
+            if (isExpired) return;
+            const date = document.getElementById('ngDate').value;
+            const start = document.getElementById('ngStart').value;
+            const end = document.getElementById('ngEnd').value;
+            const reason = document.getElementById('ngReason').value;
+            
+            const newNG = { id: Date.now(), date, time: `${start}〜${end}`, reason };
+            const newList = [...(staffData.ngSchedules || []), newNG];
+            await updateData({ ngSchedules: newList });
+            e.target.reset();
+        };
+
+        document.getElementById('termsForm').onsubmit = async (e) => {
+            e.preventDefault();
+            if (isExpired) return;
+            const terms = document.getElementById('paymentTerms').value;
+            await updateData({ terms });
+            showToast("条件を保存しました");
+        };
+
+        async function updateData(patch) {
+            const uid = auth.currentUser.uid;
+            const docRef = doc(db, 'artifacts', appId, 'users', uid, 'private_data', 'staff_info');
+            await setDoc(docRef, { ...staffData, ...patch }, { merge: true });
+        }
+
+        window.deleteNG = async (id) => {
+            if (isExpired) return;
+            const newList = staffData.ngSchedules.filter(i => i.id !== id);
+            await updateData({ ngSchedules: newList });
+        };
+
+        function renderNGList() {
+            const body = document.getElementById('ngListBody');
+            body.innerHTML = '';
+            const list = staffData.ngSchedules || [];
+            if (list.length === 0) {
+                body.innerHTML = '<tr><td colspan="4" class="p-8 text-center text-gray-300 italic">登録なし</td></tr>';
+                return;
+            }
+            list.sort((a,b) => new Date(a.date) - new Date(b.date));
+            list.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b hover:bg-slate-50 transition";
+                tr.innerHTML = `
+                    <td class="p-4 font-bold text-slate-700">${item.date}</td>
+                    <td class="p-4 text-xs">${item.time}</td>
+                    <td class="p-4 text-xs text-slate-500">${item.reason}</td>
+                    <td class="p-4 text-center">
+                        ${isExpired ? '-' : `<button onclick="deleteNG(${item.id})" class="text-red-300 hover:text-red-500 transition px-2">削除</button>`}
+                    </td>
+                `;
+                body.appendChild(tr);
+            });
+        }
+
+        // UI Controls
+        window.switchTab = (tab) => {
+            document.getElementById('tab_profile').classList.toggle('hidden', tab !== 'profile');
+            document.getElementById('tab_ng').classList.toggle('hidden', tab !== 'ng');
+            document.getElementById('tab_terms').classList.toggle('hidden', tab !== 'terms');
+            ['profile', 'ng', 'terms'].forEach(t => {
+                const btn = document.getElementById(`tabBtn_${t}`);
+                if (t === tab) btn.classList.add('tab-active');
+                else btn.classList.remove('tab-active');
+            });
+        };
+
+        function checkDeadline() {
+            if (new Date() > DEADLINE) {
+                isExpired = true;
+                document.getElementById('deadlineWarning').classList.remove('hidden');
+                ['profileSubmit', 'ngInputArea', 'termsSubmit'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.add('disabled-overlay');
+                });
+            }
+            document.getElementById('deadlineText').textContent = 
+                DEADLINE.toLocaleString('ja-JP', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+        }
+
+        function showToast(msg) {
+            const div = document.createElement('div');
+            div.className = 'fixed bottom-10 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-8 py-4 rounded-full shadow-2xl z-[200] text-sm';
+            div.textContent = msg;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 2500);
+        }
+
+        window.onload = checkDeadline;
+    </script>
+</body>
+</html>
